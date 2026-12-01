@@ -1477,6 +1477,10 @@ class Area:
         if any(to_bump1_mask):
             pedestrians.positions[to_bump1_mask, 1] *= -1
             pedestrians.directions[to_bump1_mask, 1] = -pedestrians.directions[to_bump1_mask, 1]
+            on_wall = to_bump1_mask & (pedestrians.positions[:, 1] == 0)
+            pedestrians.positions[on_wall, 1] = (
+            np.sign(old_pos[on_wall, 1]) * 1e-12
+            )
         # vertical wall bumping HERE€_sta
         v_opening_positions = [ 0.5]
         num_v_openings=len(v_opening_positions)
