@@ -1475,7 +1475,7 @@ class Area:
         to_bump1_mask = check_horizonthal_bumping(pedestrians.positions, old_pos, len(opening_positions), opening_positions)
 
         if any(to_bump1_mask):
-            pedestrians.positions[to_bump1_mask] = old_pos[to_bump1_mask]
+            pedestrians.positions[to_bump1_mask, 1] *= -1
             pedestrians.directions[to_bump1_mask, 1] = -pedestrians.directions[to_bump1_mask, 1]
         # vertical wall bumping HERE€_sta
         v_opening_positions = [ 0.5]
