@@ -2079,6 +2079,7 @@ class EvacuationEnv(gym.Env):
         self.episode_reward = 0
         self.episode_intrinsic_reward = 0
         self.episode_status_reward = 0 
+        self.step_rewards = [None]
         self.time.reset()
         self.area.reset()
         self.agent.reset()
@@ -2121,6 +2122,7 @@ class EvacuationEnv(gym.Env):
 
         # Collect rewards
         reward = reward_agent + reward_pedestrians + self.intrinsic_reward_coef * intrinsic_reward
+        self.step_rewards.append(reward)
         
         # Record observation
         
@@ -2250,7 +2252,8 @@ class EvacuationEnv(gym.Env):
                 escaped_count,
                 self.time.n_episodes,
                 self.number_of_pedestrians,
-                False
+                False,
+                self.step_rewards[env_step]
             ))
 
         # Ensure output is from 0 to MAX_TIMESTEPS
@@ -2262,9 +2265,10 @@ class EvacuationEnv(gym.Env):
                 0,
                 self.time.n_episodes,
                 self.number_of_pedestrians,
-                False
+                False,
+                None
             )
-            padded_value = (*last_value[:-1], True)
+            padded_value = (*last_value[:-2], True, None)
             escaped_counts.extend([padded_value] * (constants.MAX_TIMESTEPS - len(escaped_counts)))
 
         self.escaped_counts_buffer.extend(escaped_counts)
@@ -2284,7 +2288,8 @@ class EvacuationEnv(gym.Env):
                 'EscapedCount',
                 'episode_idx',
                 'TotalPedestrians',
-                'padded'
+                'padded',
+                'reward'
             ]
         )
         os.makedirs(params.SAVE_PATH_OUTPUT, exist_ok=True)
