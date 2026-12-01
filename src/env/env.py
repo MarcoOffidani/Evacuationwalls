@@ -580,6 +580,15 @@ def grad_potential_exit_broken(
     #print("ped")
     #print(f"{grad=}, {grad.shape=}")
     return grad'''
+def _grad_detour_time_derivative(R, dR_dt, alpha):
+    distance = np.linalg.norm(R, axis=1, keepdims=True)
+    regularized_distance = distance + constants.EPS
+    distance_rate = np.sum((R / distance) * dR_dt, axis=1, keepdims=True)
+    return alpha / regularized_distance ** (alpha + 2) * (
+        dR_dt - (alpha + 2) * distance_rate / regularized_distance * R
+    )
+
+
 def grad_time_derivative_pedestrians(
         agent: Agent, pedestrians: Pedestrians, alpha: float = constants.ALPHA
     ) -> np.ndarray:
@@ -589,7 +598,12 @@ def grad_time_derivative_pedestrians(
     condition_array2 = ~do_intersect_parallel_allinone(agent.position[np.newaxis, :] , pedestrians.positions,  [((-1 , 0), (- 0.5 - constants.WALL_HOLE_HALF_WIDTH + constants.SWITCH_DISTANCE_TO_LEADER +0.02, 0))])
     condition_array3 = ~do_intersect_parallel_allinone(agent.position[np.newaxis, :] , pedestrians.positions,  [( (0.5 + constants.WALL_HOLE_HALF_WIDTH - constants.SWITCH_DISTANCE_TO_LEADER -0.02, 0), (1 , 0))])
     condition_array = np.logical_and(condition_array3, np.logical_and(condition_array1, condition_array2)  )
-    R = np.where(condition_array, - agent.position[np.newaxis, :] + pedestrians.positions, calculate_detour(agent.position , pedestrians.positions, [((-0.5 + constants.WALL_HOLE_HALF_WIDTH - constants.SWITCH_DISTANCE_TO_LEADER -0.02, 0), (0.5 - constants.WALL_HOLE_HALF_WIDTH + constants.SWITCH_DISTANCE_TO_LEADER +0.02, 0))] ))
+    detour_wall = [(
+        (-0.5 + constants.WALL_HOLE_HALF_WIDTH - constants.SWITCH_DISTANCE_TO_LEADER - 0.02, 0),
+        (0.5 - constants.WALL_HOLE_HALF_WIDTH + constants.SWITCH_DISTANCE_TO_LEADER + 0.02, 0),
+    )]
+    detour = calculate_detour(agent.position, pedestrians.positions, detour_wall)
+    R = np.where(condition_array, - agent.position[np.newaxis, :] + pedestrians.positions, detour)
     #R = R[pedestrians.statuses == Status.VISCEK]
 
     V = - agent.direction[np.newaxis, :] + pedestrians.directions
@@ -599,7 +613,10 @@ def grad_time_derivative_pedestrians(
     if len(R) != 0:
         norm = np.linalg.norm(R, axis = 1)[:, np.newaxis] + constants.EPS
         grad_straight = alpha / norm ** (alpha + 4) * (V * norm**2 - (alpha + 2) * np.sum(V * R, axis=1, keepdims=True) * R)
-        grad_detour = calculate_detour_time_derivative(agent.position[np.newaxis, :] , pedestrians.positions, agent.direction[np.newaxis, :], pedestrians.directions, [((-0.5 + constants.WALL_HOLE_HALF_WIDTH - constants.SWITCH_DISTANCE_TO_LEADER -0.02, 0), (0.5 - constants.WALL_HOLE_HALF_WIDTH + constants.SWITCH_DISTANCE_TO_LEADER +0.02, 0))] )
+        dR_dt = calculate_detour_time_derivative(
+            agent.position, pedestrians.positions, agent.direction, pedestrians.directions, detour_wall
+        )
+        grad_detour = _grad_detour_time_derivative(detour, dR_dt, alpha)
         grad = np.where(condition_array, grad_straight, grad_detour)
         grad= grad[pedestrians.statuses == Status.VISCEK]
         #grad = np.where(condition_array, alpha / norm ** (alpha + 4) * (V * norm**2 - (alpha + 2) * np.sum(V * R, axis=1, keepdims=True) * R),  calculate_detour_time_derivative(agent.position[np.newaxis, :] , pedestrians.positions, agent.direction[np.newaxis, :], pedestrians.directions, [((-0.5 + constants.WALL_HOLE_HALF_WIDTH - constants.SWITCH_DISTANCE_TO_LEADER -0.02, 0), (0.5 - constants.WALL_HOLE_HALF_WIDTH + constants.SWITCH_DISTANCE_TO_LEADER +0.02, 0))] ))
@@ -622,7 +639,12 @@ def grad_time_derivative_exit(
     condition_array = np.logical_and(condition_array3, np.logical_and(condition_array1, condition_array2)  )
     #print(f"ondition array type: {type(condition_array)}")
     #print(f"Shapes before calculation in grad_potential exit : agent position={agent.position.shape}, exit position ={exit.position[np.newaxis, :].shape}, condition_array:= {condition_array.shape}")
-    R = np.where(condition_array, - agent.position[np.newaxis, :]+ exit.position[np.newaxis, :], calculate_detour(agent.position , exit.position,  [((-0.5 + constants.WALL_HOLE_HALF_WIDTH - constants.SWITCH_DISTANCE_TO_LEADER -0.02, 0), (0.5 - constants.WALL_HOLE_HALF_WIDTH + constants.SWITCH_DISTANCE_TO_LEADER +0.02, 0))]))
+    detour_wall = [(
+        (-0.5 + constants.WALL_HOLE_HALF_WIDTH - constants.SWITCH_DISTANCE_TO_LEADER - 0.02, 0),
+        (0.5 - constants.WALL_HOLE_HALF_WIDTH + constants.SWITCH_DISTANCE_TO_LEADER + 0.02, 0),
+    )]
+    detour = calculate_detour(agent.position, exit.position, detour_wall)
+    R = np.where(condition_array, - agent.position[np.newaxis, :]+ exit.position[np.newaxis, :], detour)
     V = - agent.direction
     #V = np.where(condition_array, - agent.direction, calculate_detour_time_derivative(agent.position , exit.position, agent.direction, np.zeros(2, dtype=float), [((-0.5 + constants.WALL_HOLE_HALF_WIDTH - constants.SWITCH_DISTANCE_TO_LEADER -0.02, 0), (0.5 - constants.WALL_HOLE_HALF_WIDTH + constants.SWITCH_DISTANCE_TO_LEADER +0.02, 0))] ))
     # Ensure R is reshaped to a 1-D array if it's not already
@@ -636,8 +658,10 @@ def grad_time_derivative_exit(
         #grad = alpha / norm ** (alpha + 4) * (V * norm**2 - (alpha + 2) * np.dot(V, R) * R)
         grad_straight = alpha / norm ** (alpha + 4) * (V * norm**2 - (alpha + 2) * np.sum(V * R, axis=1, keepdims=True) * R)
         #grad_detour = np.where(condition_array, - agent.direction, calculate_detour_time_derivative(agent.position , exit.position, agent.direction, np.zeros(2, dtype=float), [((-0.5 + constants.WALL_HOLE_HALF_WIDTH - constants.SWITCH_DISTANCE_TO_LEADER -0.02, 0), (0.5 - constants.WALL_HOLE_HALF_WIDTH + constants.SWITCH_DISTANCE_TO_LEADER +0.02, 0))] ))
-        grad_detour = calculate_detour_time_derivative(agent.position , exit.position, agent.direction, np.zeros(2, dtype=float), [((-0.5 + constants.WALL_HOLE_HALF_WIDTH - constants.SWITCH_DISTANCE_TO_LEADER -0.02, 0), (0.5 - constants.WALL_HOLE_HALF_WIDTH + constants.SWITCH_DISTANCE_TO_LEADER +0.02, 0))] )
-        grad = np.where(condition_array, grad_straight, grad_detour)
+        dR_dt = calculate_detour_time_derivative(
+            agent.position, exit.position, agent.direction, np.zeros(2), detour_wall
+        )
+        grad_detour = _grad_detour_time_derivative(detour, dR_dt, alpha)
         grad = np.where(condition_array, grad_straight, grad_detour)
         grad = grad.sum(axis = 0)
         grad *= N
@@ -1215,7 +1239,7 @@ def calculate_detour(agent_pos, target_pos,  walls=constants.WALLS):
     #print(f" Shape of detour vector:= {detour_vector.shape}")
     return detour_vector
 def calculate_time_derivative_of_a_direction(direction, agent_speed):
-    magnitude= np.linalg.norm(direction)
+    magnitude = np.linalg.norm(direction, axis=1, keepdims=True)
     time_derivative_direction = - agent_speed
     # Calculate the derivative of the magnitude of CA
     #time_derivative_magnitude = np.dot(direction, time_derivative_direction) / magnitude
@@ -1251,7 +1275,7 @@ def calculate_detour_time_derivative(agent_pos, target_pos, agent_speed, target_
     time_derivative_norm_detour_component2 = np.sum(direction_to_target_normalized * target_speed, axis=1)
     time_derivative_norm_detour = time_derivative_norm_detour_component1 + time_derivative_norm_detour_component2
     time_derivative_direction_detour=calculate_time_derivative_of_a_direction(chosen_wall_corner - agent_pos, agent_speed)
-    time_derivative_detour_component1 = time_derivative_norm_detour[:, np.newaxis] * direction_to_target
+    time_derivative_detour_component1 = time_derivative_norm_detour[:, np.newaxis] * direction_to_corner_normalized
     time_derivative_detour_component2 = time_derivative_direction_detour * detour_distance[:, np.newaxis]
     time_derivative_detour = time_derivative_detour_component1 + time_derivative_detour_component2
     return time_derivative_detour
