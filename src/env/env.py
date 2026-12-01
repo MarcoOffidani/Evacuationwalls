@@ -1582,7 +1582,7 @@ class Area:
                 print('vertical bumping')
                 return True
         if agent_median_wall_bump(agent.position, agent.direction):
-            return agent, self.reward.is_termination_agent_wall_collision, -500.
+            return agent, self.reward.is_termination_agent_wall_collision, -50.
         
         if not self._if_wall_collision(agent):
             agent.position += agent.direction
@@ -1590,7 +1590,7 @@ class Area:
             return agent, False, 0.
         else:
             
-            return agent, self.reward.is_termination_agent_wall_collision, -500.
+            return agent, self.reward.is_termination_agent_wall_collision, -50.
     def estimate_mean_direction_among_neighbours(self,
             intersection,           # [f+v, f+v+e]  boolean matrix
             efv_directions,        # [f+v+e, 2]    vectors of directions of pedestrians
