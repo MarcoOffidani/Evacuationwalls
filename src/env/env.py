@@ -2342,7 +2342,7 @@ class EvacuationEnv(gym.Env):
         agent_coordinates = (self.agent.memory['agent_position'][0][0], self.agent.memory['agent_position'][0][1])
         my_obs_grad_ped = (self.agent.memory['grad_potential_pedestrians'][0])
         my_obs_grad_exi = (self.agent.memory['grad_potential_exit'][0])
-        if constants.ENABLED_GRAVITY_AND_SPEED_EMBEDDING:
+        if self.enabled_gravity_and_speed_embedding:
             my_obs_grad_ped_time = (self.agent.memory['grad_time_derivative_pedestrians'][0])
             my_obs_grad_exi_time = (self.agent.memory['grad_time_derivative_exit'][0])            
         #print(f"{my_obs_grad_ped=} { my_obs_grad_exi=}")
@@ -2403,7 +2403,7 @@ class EvacuationEnv(gym.Env):
         x_values_exi = [agent_coordinates[0], agent_coordinates[0] + 0.3*(my_obs_grad_exi[0])*np.arctan(norm_values_exi)/(norm_values_exi+1e-08)]
         y_values_exi = [agent_coordinates[1], agent_coordinates[1] + 0.3*(my_obs_grad_exi[1])*np.arctan(norm_values_exi)/(norm_values_exi+1e-08)]'''
         observation_plot_ped = ax.plot(x_values_ped, y_values_ped, 'b', linestyle="-")[0]
-        if constants.ENABLED_GRAVITY_AND_SPEED_EMBEDDING:
+        if self.enabled_gravity_and_speed_embedding:
             norm_values_ped_time= np.linalg.norm(my_obs_grad_ped_time)
             x_values_ped_time = [x_values_ped[1], x_values_ped[1] + 0.3*(my_obs_grad_ped_time[0])*np.arctan(norm_values_ped_time)/(norm_values_ped_time+1e-08)]
             y_values_ped_time = [y_values_ped[1], y_values_ped[1] + 0.3*(my_obs_grad_ped_time[1])*np.arctan(norm_values_ped_time)/(norm_values_ped_time+1e-08)]
@@ -2416,7 +2416,7 @@ class EvacuationEnv(gym.Env):
         x_values_exi = [agent_coordinates[0], agent_coordinates[0] + 0.3*(my_obs_grad_exi[0])*np.arctan(norm_values_exi)/(norm_values_exi+1e-08)]
         y_values_exi = [agent_coordinates[1], agent_coordinates[1] + 0.3*(my_obs_grad_exi[1])*np.arctan(norm_values_exi)/(norm_values_exi+1e-08)]
         observation_plot_exi = ax.plot(x_values_exi, y_values_exi, 'g', linestyle="-")[0]
-        if constants.ENABLED_GRAVITY_AND_SPEED_EMBEDDING:
+        if self.enabled_gravity_and_speed_embedding:
             #same shit for exit
             norm_values_exi_time= np.linalg.norm(my_obs_grad_exi_time)
             x_values_exi_time = [x_values_exi[1], x_values_exi[1] + 0.3*(my_obs_grad_exi_time[0])*np.arctan(norm_values_exi_time)/(norm_values_exi_time+1e-08)]
@@ -2485,7 +2485,7 @@ class EvacuationEnv(gym.Env):
                 my_obs_grad_ped = (self.agent.memory['grad_potential_pedestrians'][i])
                 my_obs_grad_exi = (self.agent.memory['grad_potential_exit'][i])
 
-                if constants.ENABLED_GRAVITY_AND_SPEED_EMBEDDING:
+                if self.enabled_gravity_and_speed_embedding:
                     my_obs_grad_ped_time = (self.agent.memory['grad_time_derivative_pedestrians'][i])
                     my_obs_grad_exi_time = (self.agent.memory['grad_time_derivative_exit'][i])
 
@@ -2526,28 +2526,28 @@ class EvacuationEnv(gym.Env):
                                 norm_values_exi + 1e-08)
                 ]
 
-                if constants.ENABLED_GRAVITY_AND_SPEED_EMBEDDING:
+                if self.enabled_gravity_and_speed_embedding:
                     norm_values_ped_time = np.linalg.norm(my_obs_grad_ped_time)
                     x_values_ped_time = [
                         x_values_ped[1],
-                        x_values_ped[1] + 0.3 * (my_obs_grad_ped_time[0]) * np.arctan(norm_values_ped_time) / (
+                        x_values_ped[1] + 0.9 * (my_obs_grad_ped_time[0]) * np.arctan(norm_values_ped_time) / (
                                     norm_values_ped_time + 1e-08)
                     ]
                     y_values_ped_time = [
                         y_values_ped[1],
-                        y_values_ped[1] + 0.3 * (my_obs_grad_ped_time[1]) * np.arctan(norm_values_ped_time) / (
+                        y_values_ped[1] + 0.9 * (my_obs_grad_ped_time[1]) * np.arctan(norm_values_ped_time) / (
                                     norm_values_ped_time + 1e-08)
                     ]
 
                     norm_values_exi_time = np.linalg.norm(my_obs_grad_exi_time)
                     x_values_exi_time = [
                         x_values_exi[1],
-                        x_values_exi[1] + 0.3 * (my_obs_grad_exi_time[0]) * np.arctan(norm_values_exi_time) / (
+                        x_values_exi[1] + 0.9 * (my_obs_grad_exi_time[0]) * np.arctan(norm_values_exi_time) / (
                                     norm_values_exi_time + 1e-08)
                     ]
                     y_values_exi_time = [
                         y_values_exi[1],
-                        y_values_exi[1] + 0.3 * (my_obs_grad_exi_time[1]) * np.arctan(norm_values_exi_time) / (
+                        y_values_exi[1] + 0.9 * (my_obs_grad_exi_time[1]) * np.arctan(norm_values_exi_time) / (
                                     norm_values_exi_time + 1e-08)
                     ]
 
@@ -2578,7 +2578,7 @@ class EvacuationEnv(gym.Env):
                 observation_plot_ped.set_data(x_values_ped, y_values_ped)
                 observation_plot_exi.set_data(x_values_exi, y_values_exi)
 
-                if constants.ENABLED_GRAVITY_AND_SPEED_EMBEDDING:
+                if self.enabled_gravity_and_speed_embedding:
                     observation_plot_ped_time.set_data(x_values_ped_time, y_values_ped_time)
                     observation_plot_exi_time.set_data(x_values_exi_time, y_values_exi_time)
 
@@ -2586,7 +2586,7 @@ class EvacuationEnv(gym.Env):
                 artists = [following_zone_plots, agent_position_plot, observation_plot_ped, observation_plot_exi]
                 for status in Status.all():
                     artists.append(pedestrian_position_plots[status])
-                if constants.ENABLED_GRAVITY_AND_SPEED_EMBEDDING:
+                if self.enabled_gravity_and_speed_embedding:
                     artists.extend([observation_plot_ped_time, observation_plot_exi_time])
 
                 if i == 0:

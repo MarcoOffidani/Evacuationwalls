@@ -30,4 +30,4 @@ CHECKPOINT_FREQUENCY_TIMESTEPS = 100_000
 
 DEVICE = "cpu"
 
-WALK_DIAGRAM_LOGGING_FREQUENCY = 500   # frequency in episodes  (overall_timesteps: 2_000_000)
+WALK_DIAGRAM_LOGGING_FREQUENCY = 1   # frequency in episodes  (overall_timesteps: 2_000_000)
