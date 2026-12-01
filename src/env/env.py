@@ -1280,17 +1280,32 @@ def calculate_detour_time_derivative(agent_pos, target_pos, agent_speed, target_
     time_derivative_detour = time_derivative_detour_component1 + time_derivative_detour_component2
     return time_derivative_detour
 #def check_horizonthal_bumping(positions, old_pos, num_openings, opening_positions, doors):
-def check_horizonthal_bumping(positions, old_pos, num_openings, opening_positions):
+def check_horizonthal_bumping(
+    positions, old_pos, num_openings, opening_positions
+):
     if constants.DEACTIVATE_WALLS:
-        return np.zeros((positions.shape[0],), dtype=bool)
-    to_bump_mask = positions[:, 1] * old_pos[:, 1] < 0
+        return np.zeros(positions.shape[0], dtype=bool)
 
-    for count, opening_position in enumerate(opening_positions):
-        to_bump_mask = np.logical_and(
-            to_bump_mask,
-            #np.abs(positions[:, 0] - opening_position) > constants.WALL_HOLE_HALF_WIDTH - doors[[count]]
-            np.abs(positions[:, 0] - opening_position) > constants.WALL_HOLE_HALF_WIDTH
-            #np.abs(positions[:, 0] - opening_position) > constants.WALL_HOLE_HALF_WIDTH * (1 - (action[[2+count]] + 1))/2   
+    to_bump_mask = (
+        (positions[:, 1] * old_pos[:, 1] <= 0)
+        & (positions[:, 1] != old_pos[:, 1])
+    )
+
+    x_intersection = positions[:, 0].copy()
+
+    mask = to_bump_mask.copy()
+
+    x_intersection[mask] = (
+        old_pos[mask, 0]
+        - old_pos[mask, 1]
+        * (positions[mask, 0] - old_pos[mask, 0])
+        / (positions[mask, 1] - old_pos[mask, 1])
+    )
+
+    for opening_position in opening_positions:
+        to_bump_mask &= (
+            np.abs(x_intersection - opening_position)
+            > constants.WALL_HOLE_HALF_WIDTH
         )
 
     return to_bump_mask
